@@ -15,38 +15,30 @@ while (!IsBoardFull(board))
 
     PrintBoard(board);
 
-    try
+    int row = ReadIntInRange("Номер строки (1-9): ", 1, 9) - 1;
+    int col = ReadIntInRange("Номер столбца (1-9): ", 1, 9) - 1;
+    int num = ReadIntInRange("Число (1-9, или 0 чтобы стереть): ", 0, 9);
+
+    if (isFixed[row, col])
     {
-        int row = ReadIntInRange("Номер строки (1-9): ", 1, 9) - 1;
-        int col = ReadIntInRange("Номер столбца (1-9): ", 1, 9) - 1;
-        int num = ReadIntInRange("Число (1-9, или 0 чтобы стереть): ", 0, 9);
-
-        if (isFixed[row, col])
-        {
-            Console.WriteLine("Эту клетку менять нельзя! Она дана изначально.");
-            Console.ReadKey();
-            continue;
-        }
-
-        if (num == 0)
-        {
-            board[row, col] = 0;
-            continue;
-        }
-
-        if (IsValidMove(board, row, col, num))
-        {
-            board[row, col] = num;
-        }
-        else
-        {
-            Console.WriteLine("Ошибка! Такое число уже есть в этой строке, столбце или квадрате 3x3.");
-            Console.ReadKey();
-        }
+        Console.WriteLine("Эту клетку менять нельзя! Она дана изначально.");
+        Console.ReadKey();
+        continue;
     }
-    catch (Exception ex)
+
+    if (num == 0)
     {
-        Console.WriteLine($"Произошла ошибка: {ex.Message}");
+        board[row, col] = 0;
+        continue;
+    }
+
+    if (IsValidMove(board, row, col, num))
+    {
+        board[row, col] = num;
+    }
+    else
+    {
+        Console.WriteLine("Ошибка! Такое число уже есть в этой строке, столбце или квадрате 3x3.");
         Console.ReadKey();
     }
 }
@@ -55,7 +47,7 @@ Console.Clear();
 PrintBoard(board);
 Console.WriteLine("\nПоздравляем! Вы полностью решили судоку!");
 
-void PrintBoard(int[,] grid)
+void PrintBoard(int[,] grid) // это метод, который рисует судоку в терминале
 {
     Console.WriteLine("    1 2 3   4 5 6   7 8 9");
     Console.WriteLine("  +-------+-------+-------+");
@@ -132,9 +124,10 @@ bool IsValidMove(int[,] grid, int row, int col, int num)
     return !usedNumbers.Contains(num);
 }
 
+// метод генератор игрового поля
 bool FillBoard(int[,] grid)
 {
-    Random rnd = new Random();
+    Random rnd = new Random(); // создает случайные числа
 
     for (int r = 0; r < 9; r++)
     {
@@ -168,33 +161,47 @@ void RemoveNumbers(int[,] grid, bool[,] fixedCells, int emptyCount)
 {
     Random rnd = new Random();
 
-    List<(int row, int col)> allCells = new List<(int, int)>();
+    List<int> rows = new List<int>();
+    List<int> cols = new List<int>();
+
     for (int r = 0; r < 9; r++)
     {
         for (int c = 0; c < 9; c++)
         {
-            allCells.Add((r, c));
+            rows.Add(r);
+            cols.Add(c);
             fixedCells[r, c] = true;
         }
     }
 
-    ShuffleList(allCells, rnd);
-
-    for (int i = 0; i < emptyCount && i < allCells.Count; i++)
+    for (int i = rows.Count - 1; i > 0; i--)
     {
-        int r = allCells[i].row;
-        int c = allCells[i].col;
+        int j = rnd.Next(i + 1);
+
+        int tempRow = rows[i];
+        rows[i] = rows[j];
+        rows[j] = tempRow;
+
+        int tempCol = cols[i];
+        cols[i] = cols[j];
+        cols[j] = tempCol;
+    }
+
+    for (int i = 0; i < emptyCount && i < rows.Count; i++)
+    {
+        int r = rows[i];
+        int c = cols[i];
         grid[r, c] = 0;
         fixedCells[r, c] = false;
     }
 }
 
-void ShuffleList<T>(List<T> list, Random rnd)
+void ShuffleList(List<int> list, Random rnd)
 {
     for (int i = list.Count - 1; i > 0; i--)
     {
         int j = rnd.Next(i + 1);
-        T temp = list[i];
+        int temp = list[i];
         list[i] = list[j];
         list[j] = temp;
     }
